@@ -1,0 +1,211 @@
+#!/usr/bin/env bash
+set -e
+NOW=$(date +"%Y-%m-%d-%H.%M.%S")
+DATESHORT=$(date +"%y%m%d")
+MODULE="CONFIG"
+OUTDIR="$(cd "$(dirname "$0")" && pwd)"
+TMPDIR="$OUTDIR/_tmp_test_prod"
+rm -rf "$TMPDIR"
+mkdir -p "$TMPDIR/Items"
+
+rk() { printf '%08X%08X%08X%08X' $RANDOM$RANDOM $RANDOM$RANDOM $RANDOM$RANDOM $RANDOM$RANDOM; }
+
+LU="LogOptProduction"
+TABLE="LOG_OPT_PRODUCTION_CLT"
+VIEW="LOG_OPT_PRODUCTION_CLV"
+PKG="LOG_OPT_PRODUCTION_CLP"
+SVC="LOG_OPT_PRODUCTION_SVC"
+PROJ="LogOptTestProduction"
+PKG_NAME="LOG_OPT_Test_Production"
+
+ENT_RK=$(rk)
+
+# ── CustomLogicalUnit ────────────────────────────────────────────────────────
+cat > "$TMPDIR/Items/CustomLogicalUnit-${LU}.xml" << XMLEOF
+<?xml version="1.0"?>
+<CUSTOM_OBJECT>
+  <NAME>Log Opt Production</NAME>
+  <TYPE>CUSTOM_LU</TYPE>
+  <DESCRIPTION/>
+  <CUSTOM_LU EXPORT_DEF_VERSION="1">
+    <LU>$LU</LU>
+    <TABLE_NAME>$TABLE</TABLE_NAME>
+    <VIEW_NAME>$VIEW</VIEW_NAME>
+    <PACKAGE_NAME>$PKG</PACKAGE_NAME>
+    <MODULE>$MODULE</MODULE>
+    <DEFINITION_MODIFIED_DATE>$NOW</DEFINITION_MODIFIED_DATE>
+    <EXPORT_DATE>$NOW</EXPORT_DATE>
+    <USED_DB>TRUE</USED_DB>
+    <NOTE/>
+    <PROMPT>Log Opt Production</PROMPT>
+    <CREATE_PROJECTION_DB>TRUE</CREATE_PROJECTION_DB>
+    <TIMESTAMP_TZ_REF>none</TIMESTAMP_TZ_REF>
+    <SITE_TIME_ZONE_REF/>
+    <ROWKEY>$ENT_RK</ROWKEY>
+    <CUSTOM_FIELD_ATTRIBUTE>
+XMLEOF
+
+add_attr() {
+  local name=$1 dtype=$2 length=$3 mandatory=$4
+  local rk; rk=$(rk)
+  local dl_tag="<DATA_LENGTH/>"
+  [ -n "$length" ] && dl_tag="<DATA_LENGTH>$length</DATA_LENGTH>"
+  cat >> "$TMPDIR/Items/CustomLogicalUnit-${LU}.xml" << XMLEOF
+      <CUSTOM_FIELD_ATTRIBUTE_ROW>
+        <ATTRIBUTE_NAME>${name}</ATTRIBUTE_NAME>
+        <DATA_TYPE_DB>$dtype</DATA_TYPE_DB>
+        <FORMAT_DB>UNFORMATTED</FORMAT_DB>
+        ${dl_tag}
+        <DEFAULT_VALUE_TYPE_DB>NO_DEFAULT_VALUE</DEFAULT_VALUE_TYPE_DB>
+        <DEFAULT_VALUE/>
+        <MANDATORY_DB>$mandatory</MANDATORY_DB>
+        <INSERTABLE_DB>TRUE</INSERTABLE_DB>
+        <UPDATEABLE_DB>TRUE</UPDATEABLE_DB>
+        <QUERYABLE_DB>TRUE</QUERYABLE_DB>
+        <PRIVATE_DB>FALSE</PRIVATE_DB>
+        <LOV_DB>FALSE</LOV_DB>
+        <INDEXED_DB>FALSE</INDEXED_DB>
+        <PROMPT>$(echo "$name" | sed 's/_/ /g' | awk '{for(i=1;i<=NF;i++) $i=toupper(substr($i,1,1)) tolower(substr($i,2)); print}')</PROMPT>
+        <DEFINITION_MODIFIED_DATE>$NOW</DEFINITION_MODIFIED_DATE>
+        <CUSTOM_FIELD_TYPE_DB>PERSISTENT_FIELD</CUSTOM_FIELD_TYPE_DB>
+        <CUSTOM_FIELD_IMPL_TYPE_DB>NOT_APPLICABLE</CUSTOM_FIELD_IMPL_TYPE_DB>
+        <EXPRESSION/>
+        <METADATA/>
+        <LU_REFERENCE/>
+        <UI_OBJECT_DB>DEFAULT</UI_OBJECT_DB>
+        <USED_DB>TRUE</USED_DB>
+        <READ_ONLY_EXPRESSION_DB>FALSE</READ_ONLY_EXPRESSION_DB>
+        <NOTE/>
+        <ENABLED_ON_REPORTS_DB>FALSE</ENABLED_ON_REPORTS_DB>
+        <CONSTRAINT_TYPE_DB>RESTRICTED</CONSTRAINT_TYPE_DB>
+        <LOV_VIEW/>
+        <ALTERNATE_KEY_DB>FALSE</ALTERNATE_KEY_DB>
+        <ROWKEY>$rk</ROWKEY>
+      </CUSTOM_FIELD_ATTRIBUTE_ROW>
+XMLEOF
+}
+
+add_attr "LOCATION"       STRING 100  TRUE
+add_attr "SITE"           STRING 100  TRUE
+add_attr "PERIOD"         STRING 100  TRUE
+add_attr "VESSEL_PRODUCT" STRING 100  TRUE
+add_attr "QUANTITY"       NUMBER ""   TRUE
+add_attr "DAYS_FACTOR"    NUMBER ""   TRUE
+add_attr "COLOR"          NUMBER ""   TRUE
+add_attr "CASE_ID"        STRING 200  TRUE
+
+cat >> "$TMPDIR/Items/CustomLogicalUnit-${LU}.xml" << XMLEOF
+    </CUSTOM_FIELD_ATTRIBUTE>
+    <TRANSLATIONS>
+  </TRANSLATIONS>
+  </CUSTOM_LU>
+</CUSTOM_OBJECT>
+XMLEOF
+
+# ── CustomProjection ─────────────────────────────────────────────────────────
+PRK=$(rk)
+cat > "$TMPDIR/Items/CustomProjection-${PROJ}.xml" << XMLEOF
+<?xml version="1.0"?>
+<CUSTOM_OBJECT>
+  <NAME>$PROJ</NAME>
+  <TYPE>CUSTOM_PROJECTION</TYPE>
+  <DESCRIPTION>Log Opt Test Production</DESCRIPTION>
+  <CUSTOM_PROJECTION>
+    <PROJECTION_NAME>$PROJ</PROJECTION_NAME>
+    <PROJECTION_PACKAGE>${SVC}</PROJECTION_PACKAGE>
+    <CATEGORY>Users</CATEGORY>
+    <DESCRIPTION>Log Opt Test Production</DESCRIPTION>
+    <PUBLISHED>TRUE</PUBLISHED>
+    <DEFINITION_MODIFIED_DATE>$NOW</DEFINITION_MODIFIED_DATE>
+    <PUBLISHED_DATE>$NOW</PUBLISHED_DATE>
+    <DEFAULT_CREATED/>
+    <DEFAULT_FOR_TYPE/>
+    <ROWKEY>$PRK</ROWKEY>
+  </CUSTOM_PROJECTION>
+</CUSTOM_OBJECT>
+XMLEOF
+
+# ── ProjectionConfiguration ──────────────────────────────────────────────────
+CRK=$(rk); ERK=$(rk)
+cat > "$TMPDIR/Items/ProjectionConfiguration-${PROJ}.xml" << XMLEOF
+<?xml version="1.0"?>
+<CUSTOM_OBJECT>
+  <NAME>$PROJ</NAME>
+  <TYPE>CUSTOM_PROJCONFIG</TYPE>
+  <DESCRIPTION/>
+  <CUSTOM_PROJCONFIG>
+    <PROJECTION_NAME>$PROJ</PROJECTION_NAME>
+    <PUBLISHED>TRUE</PUBLISHED>
+    <DEFINITION_MODIFIED_DATE>$NOW</DEFINITION_MODIFIED_DATE>
+    <PUBLISHED_DATE>$NOW</PUBLISHED_DATE>
+    <ROWKEY>$CRK</ROWKEY>
+    <CONFIGURATION_TYPE>CUSTOM</CONFIGURATION_TYPE>
+    <PROJECTION_CONFIG_ENTITIES>
+      <PROJECTION_CONFIG_ENTITIES_ROW>
+        <PROJECTION_NAME>$PROJ</PROJECTION_NAME>
+        <CONFIG_ENTITY_NAME>$LU</CONFIG_ENTITY_NAME>
+        <CONFIG_ENTITYSET_NAME>${LU}Set</CONFIG_ENTITYSET_NAME>
+        <LU_TYPE>CUSTOM</LU_TYPE>
+        <OPERATIONS_ALLOWED>^READ^CREATE^UPDATE^DELETE^</OPERATIONS_ALLOWED>
+        <USED>TRUE</USED>
+        <WHERE_CLAUSE/>
+        <CONFIG_LU_NAME>$LU</CONFIG_LU_NAME>
+        <FROM_VIEW>$VIEW</FROM_VIEW>
+        <DEFINITION_MODIFIED_DATE>$NOW</DEFINITION_MODIFIED_DATE>
+        <ROWKEY>$ERK</ROWKEY>
+      </PROJECTION_CONFIG_ENTITIES_ROW>
+    </PROJECTION_CONFIG_ENTITIES>
+    <PROJ_CONFIG_ENTASSOCS>
+  </PROJ_CONFIG_ENTASSOCS>
+    <PROJ_CONFIG_ACTIONS>
+  </PROJ_CONFIG_ACTIONS>
+  </CUSTOM_PROJCONFIG>
+</CUSTOM_OBJECT>
+XMLEOF
+
+# ── Manifest ─────────────────────────────────────────────────────────────────
+MRK=$(rk)
+cat > "$TMPDIR/$PKG_NAME.xml" << XMLEOF
+<?xml version="1.0"?>
+<APPLICATION_CONFIGURATION>
+  <EXPORT_DEF_VERSION>1</EXPORT_DEF_VERSION>
+  <PACKAGE_ID>$MRK</PACKAGE_ID>
+  <NAME>$PKG_NAME</NAME>
+  <DESCRIPTION>LOG OPT: Test - Production result entity (no attribute prefix)</DESCRIPTION>
+  <AUTHOR>generated</AUTHOR>
+  <VERSION>CFG $DATESHORT</VERSION>
+  <VERSION_TIME_STAMP>$NOW</VERSION_TIME_STAMP>
+  <ORIGIN>hm-schema-generator</ORIGIN>
+  <LAST_MODIFIED_DATE>$NOW</LAST_MODIFIED_DATE>
+  <ITEMS>
+    <ITEMS_ROW>
+      <NAME>Log Opt Production</NAME>
+      <TYPE>CUSTOM_LU</TYPE>
+      <DESCRIPTION/>
+      <FILENAME>CustomLogicalUnit-${LU}.xml</FILENAME>
+    </ITEMS_ROW>
+    <ITEMS_ROW>
+      <NAME>$PROJ</NAME>
+      <TYPE>CUSTOM_PROJECTION</TYPE>
+      <DESCRIPTION>Log Opt Test Production</DESCRIPTION>
+      <FILENAME>CustomProjection-${PROJ}.xml</FILENAME>
+    </ITEMS_ROW>
+    <ITEMS_ROW>
+      <NAME>$PROJ</NAME>
+      <TYPE>CUSTOM_PROJCONFIG</TYPE>
+      <DESCRIPTION/>
+      <FILENAME>ProjectionConfiguration-${PROJ}.xml</FILENAME>
+    </ITEMS_ROW>
+  </ITEMS>
+  <ADDITIONAL_ITEMS/>
+</APPLICATION_CONFIGURATION>
+XMLEOF
+
+# ── ZIP ───────────────────────────────────────────────────────────────────────
+OUT="$OUTDIR/${PKG_NAME}.zip"
+TMP_ZIP="$OUTDIR/${PKG_NAME}.new.zip"
+rm -f "$TMP_ZIP"
+(cd "$TMPDIR" && 7z a -tzip "$TMP_ZIP" "${PKG_NAME}.xml" "Items/" -mx=5 > /dev/null)
+mv -f "$TMP_ZIP" "$OUT" 2>/dev/null || { rm -f "$OUT"; mv "$TMP_ZIP" "$OUT"; }
+rm -rf "$TMPDIR"
+echo "Created: $OUT"

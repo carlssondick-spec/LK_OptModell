@@ -1,0 +1,12 @@
+url:https://your-env.ifs.cloud/main/ifsapplications/projection/v1/LogOptTestProduction.svc/LogOptProductionSet
+
+{
+  "Cf_Case_Id": "It is a Text",
+  "Cf_Color": 1,
+  "Cf_Days_Factor": 1,
+  "Cf_Location": "It is a Text",
+  "Cf_Period": "It is a Text",
+  "Cf_Quantity": 1,
+  "Cf_Site": "It is a Text",
+  "Cf_Vessel_Product": "It is a Text"
+}

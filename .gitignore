@@ -1,0 +1,17 @@
+# Large data files
+OptModell/result.json
+
+# Generated zip packages (reproducible via gen_packages.sh)
+OptModell/*.zip
+
+# Claude session files
+.claude/
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+
+# Windows
+Thumbs.db
+Desktop.ini
